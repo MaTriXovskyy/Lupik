@@ -135,7 +135,39 @@ static class EditAndWindowChecks
         input.RoutedEvent = System.Windows.Input.TextCompositionManager.TextInputEvent;
         Call(ordinary, "OnWindowTextInput", ordinary, input);
         Assert((string)Get(ordinary, "_query") == "ł", "Focused ordinary preview cannot type search text");
+
+        var oldSearchPreviewKey = Lupik.Core.Settings.Current.PreviewKey;
+        try
+        {
+            Lupik.Core.Settings.Current.PreviewKey = Lupik.Core.KeyCombo.DefaultPreview;
+            var spaceKey = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(ordinary), 0, System.Windows.Input.Key.Space)
+                { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
+            Call(ordinary, "OnWindowKeyDown", ordinary, spaceKey);
+            Assert(spaceKey.Handled && ordinary.IsVisible && ordinary.SearchActive && (string)Get(ordinary, "_query") == "ł ",
+                "Space in search bar did not insert space or closed the preview");
+            var tabKey = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(ordinary), 0, System.Windows.Input.Key.Tab)
+                { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
+            Call(ordinary, "OnWindowKeyDown", ordinary, tabKey);
+            Assert(tabKey.Handled, "Tab during search was not suppressed");
+        }
+        finally { Lupik.Core.Settings.Current.PreviewKey = oldSearchPreviewKey; }
         Call(ordinary, "CloseSearch");
+
+        await ordinary.ShowFile(System.IO.Path.Combine(samples, "sample.md"));
+        Call(ordinary, "OpenSearch");
+        var mdSpace = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
+            PresentationSource.FromVisual(ordinary), 0, System.Windows.Input.Key.Space)
+            { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent };
+        Call(ordinary, "OnWindowKeyDown", ordinary, mdSpace);
+        Assert(mdSpace.Handled && ordinary.IsVisible && ordinary.SearchActive && ((string)Get(ordinary, "_query")).EndsWith(" "),
+            "Space in Markdown search bar failed or closed the preview");
+        Call(ordinary, "CloseSearch");
+
+        var codeViewer = (CodeViewer)Get(ordinary, "CodeViewerControl");
+        Assert(!((Button)Get(codeViewer, "CopyButton")).Focusable && !((Button)Get(codeViewer, "RenderedButton")).Focusable,
+            "CodeViewer toolbar buttons can steal keyboard focus");
 
         var other = new Window { ShowActivated = false, Width = 100, Height = 100 };
         other.Show();

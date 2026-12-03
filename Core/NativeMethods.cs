@@ -251,4 +251,69 @@ public static class NativeMethods
     public const uint MOD_WIN = 0x0008;
     public const uint MOD_NOREPEAT = 0x4000;
     public const int WM_HOTKEY = 0x0312;
+
+    public const uint GA_PARENT = 1;
+    public const uint GA_ROOT = 2;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
+
+    public static string GetWindowClassName(IntPtr hWnd)
+    {
+        if (hWnd == IntPtr.Zero) return "";
+        var sb = new System.Text.StringBuilder(256);
+        GetClassName(hWnd, sb, sb.Capacity);
+        return sb.ToString();
+    }
+
+    public static bool IsTextInputClass(string className) =>
+        className.Contains("Edit", StringComparison.OrdinalIgnoreCase) ||
+        className.Contains("Search", StringComparison.OrdinalIgnoreCase) ||
+        className.Contains("InputSite", StringComparison.OrdinalIgnoreCase) ||
+        className.Contains("TextBox", StringComparison.OrdinalIgnoreCase) ||
+        className.Contains("ContentBridge", StringComparison.OrdinalIgnoreCase) ||
+        className.Contains("ChildSiteBridge", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Walks from the focused control up to <paramref name="rootWnd"/> and allows the preview key only when
+    /// focus is inside a shell file list (<c>SHELLDLL_DefView</c>), never inside search boxes, address bars,
+    /// inline rename fields, or modern WinUI/XAML input hosts (which do not always create a Win32 caret).
+    /// </summary>
+    public static bool CanPreviewFocusChain(System.Collections.Generic.IReadOnlyList<string> chainFromFocusToRoot, bool allowRootFallback = false)
+    {
+        if (chainFromFocusToRoot.Count == 0) return allowRootFallback;
+        for (int i = 0; i < chainFromFocusToRoot.Count; i++)
+        {
+            string name = chainFromFocusToRoot[i];
+            if (IsTextInputClass(name)) return false;
+            if (string.Equals(name, "SHELLDLL_DefView", StringComparison.Ordinal)) return true;
+        }
+        return allowRootFallback && chainFromFocusToRoot.Count == 1;
+    }
+
+    public static bool CanPreviewFocusedShell(IntPtr fgWnd, IntPtr rootWnd, bool allowRootFallback = false)
+    {
+        uint threadId = GetWindowThreadProcessId(fgWnd, out uint fgPid);
+        if (threadId == 0) return false;
+
+        var gui = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+        if (!GetGUIThreadInfo(threadId, ref gui) || gui.hwndFocus == IntPtr.Zero)
+        {
+            // Child XAML/InputSite hosts may live on a separate foreground input thread.
+            gui = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+            if (!GetGUIThreadInfo(0, ref gui) || gui.hwndFocus == IntPtr.Zero)
+                return allowRootFallback;
+            GetWindowThreadProcessId(gui.hwndFocus, out uint focusPid);
+            if (focusPid != fgPid && GetAncestor(gui.hwndFocus, GA_ROOT) != rootWnd)
+                return allowRootFallback;
+        }
+
+        var chain = new System.Collections.Generic.List<string>(8);
+        for (IntPtr h = gui.hwndFocus; h != IntPtr.Zero && chain.Count < 32; h = GetAncestor(h, GA_PARENT))
+        {
+            chain.Add(GetWindowClassName(h));
+            if (h == rootWnd) break;
+        }
+        return CanPreviewFocusChain(chain, allowRootFallback);
+    }
 }

@@ -32,6 +32,16 @@ public partial class MainWindow
                 HandleSearchKey(KeyInterop.VirtualKeyFromKey(key), m, null);
                 e.Handled = true;
             }
+            else if (key == Key.Space && (m & ~ModifierKeys.Shift) == 0)
+            {
+                // Handle Space before any focused child control (e.g. AvalonEdit, Hyperlink, buttons) can consume it or fire a click.
+                HandleSearchKey(KeyInterop.VirtualKeyFromKey(key), m, " ");
+                e.Handled = true;
+            }
+            else if (key == Key.Tab)
+            {
+                e.Handled = true;
+            }
             return;
         }
         if (Settings.Current.PreviewKey?.Matches((uint)KeyInterop.VirtualKeyFromKey(key), KeyState.Modifiers) == true)

@@ -30,6 +30,26 @@ static class FileDialogChecks
         Assert(!Key(true, () => false) && !Key(true) && presses == 2, "Text-field key was swallowed or retriggered by a repeat");
         Key(false);
         Console.WriteLine("PASS physical preview-key press/release, held-key suppression and untouched text-field repeats");
+
+        Assert(Lupik.Core.NativeMethods.CanPreviewFocusChain(new[] { "DirectUIHWND", "SHELLDLL_DefView", "ShellTabWindowClass", "CabinetWClass" }),
+            "Explorer file list focus was rejected");
+        Assert(!Lupik.Core.NativeMethods.CanPreviewFocusChain(new[] { "Edit", "DirectUIHWND", "SHELLDLL_DefView", "ShellTabWindowClass", "CabinetWClass" }),
+            "Explorer inline rename Edit field was not protected");
+        Assert(!Lupik.Core.NativeMethods.CanPreviewFocusChain(new[] { "Windows.UI.Input.InputSite.WindowClass", "Microsoft.UI.Content.DesktopChildSiteBridge", "ShellTabWindowClass", "CabinetWClass" }),
+            "Windows 11 Explorer XAML search/address box was not protected");
+        Assert(!Lupik.Core.NativeMethods.CanPreviewFocusChain(new[] { "DirectUIHWND", "SearchEditBoxWrapperClass", "Search Box", "CabinetWClass" }),
+            "Classic Explorer search box was not protected");
+        Assert(!Lupik.Core.NativeMethods.CanPreviewFocusChain(new[] { "Edit", "ComboBoxEx32", "Address Band Root", "CabinetWClass" }),
+            "Explorer address bar was not protected");
+        Assert(!Lupik.Core.NativeMethods.CanPreviewFocusChain(new[] { "SysTreeView32", "NamespaceTreeControl", "CabinetWClass" }),
+            "Explorer navigation tree captured preview key");
+        Assert(Lupik.Core.NativeMethods.CanPreviewFocusChain(new[] { "SysListView32", "SHELLDLL_DefView", "Progman" }, allowRootFallback: true),
+            "Desktop file list focus was rejected");
+        Assert(Lupik.Core.NativeMethods.CanPreviewFocusChain(new[] { "Progman" }, allowRootFallback: true),
+            "Desktop root focus was rejected");
+        Assert(!Lupik.Core.NativeMethods.CanPreviewFocusChain(new[] { "Edit", "SysListView32", "SHELLDLL_DefView", "Progman" }, allowRootFallback: true),
+            "Desktop inline rename Edit field was not protected");
+        Console.WriteLine("PASS Explorer/Desktop shell focus protection (Win11 search box, address bar, inline rename, file list)");
         string folder = Path.Combine(Path.GetTempPath(), "Lupik-file-dialog-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         string photo = Path.Combine(folder, "Łóżko kremowe.jpg");

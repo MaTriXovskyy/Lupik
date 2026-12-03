@@ -19,9 +19,6 @@ public class KeyboardHook : IDisposable
     private Thread? _hookThread;
     private const uint WM_QUIT = 0x0012;
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
-    private const uint GA_ROOT = 2;
     private static uint _heldPreviewKey;
     private static bool _previewPressConsumed;
 
@@ -155,7 +152,7 @@ public class KeyboardHook : IDisposable
     private static bool OnPreviewKey()
     {
         IntPtr fgWnd = NativeMethods.GetForegroundWindow();
-        IntPtr rootWnd = GetAncestor(fgWnd, GA_ROOT);
+        IntPtr rootWnd = NativeMethods.GetAncestor(fgWnd, NativeMethods.GA_ROOT);
         if (rootWnd == IntPtr.Zero) rootWnd = fgWnd;
 
         var preview = MainWindowRef;
@@ -166,9 +163,8 @@ public class KeyboardHook : IDisposable
             return true;
         }
 
-        var sb = new StringBuilder(256);
-        NativeMethods.GetClassName(rootWnd, sb, sb.Capacity);
-        if (sb.ToString() == "#32770")
+        string rootClass = NativeMethods.GetWindowClassName(rootWnd);
+        if (rootClass == "#32770")
         {
             // A shell file list, rather than every classic dialog. Text fields and buttons keep their keys.
             bool canPreview = FileDialogService.CanPreview(rootWnd);
@@ -184,8 +180,11 @@ public class KeyboardHook : IDisposable
             });
             return true;
         }
-        bool isExplorerOrDesktop = sb.ToString() is "CabinetWClass" or "ExplorerWClass" or "Progman" or "WorkerW";
-        if (!isExplorerOrDesktop || IsUserEditingText(fgWnd)) return false;
+
+        bool isExplorer = rootClass is "CabinetWClass" or "ExplorerWClass";
+        bool isDesktop = rootClass is "Progman" or "WorkerW";
+        if ((!isExplorer && !isDesktop) || !NativeMethods.CanPreviewFocusedShell(fgWnd, rootWnd, allowRootFallback: isDesktop))
+            return false;
 
         var window = MainWindowRef;
         if (window != null && window.IsShown)
@@ -200,43 +199,6 @@ public class KeyboardHook : IDisposable
             Task.Run(() => PreviewKeyPressed?.Invoke());
         }
         return true;
-    }
-
-    private static bool IsUserEditingText(IntPtr fgWnd)
-    {
-        try
-        {
-            uint threadId = NativeMethods.GetWindowThreadProcessId(fgWnd, out _);
-            if (threadId == 0) return false;
-
-            var gui = new NativeMethods.GUITHREADINFO();
-            gui.cbSize = Marshal.SizeOf(gui);
-
-            if (NativeMethods.GetGUIThreadInfo(threadId, ref gui))
-            {
-                if (gui.hwndFocus != IntPtr.Zero)
-                {
-                    var sb = new StringBuilder(256);
-                    NativeMethods.GetClassName(gui.hwndFocus, sb, sb.Capacity);
-                    string focusClass = sb.ToString();
-
-                    if ((focusClass.IndexOf("Edit", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                         focusClass.IndexOf("Search", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                         focusClass.IndexOf("RichEdit", StringComparison.OrdinalIgnoreCase) >= 0) &&
-                          gui.hwndCaret != IntPtr.Zero)
-                    {
-                        App.Log($"[KeyboardHook] User editing detected in focusClass='{focusClass}' with caret.");
-                        return true;
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            App.Log($"[KeyboardHook] Error in IsUserEditingText: {ex.Message}");
-        }
-
-        return false;
     }
 
     public void Dispose()

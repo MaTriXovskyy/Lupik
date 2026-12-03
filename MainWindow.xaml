@@ -104,7 +104,7 @@
                 <!-- Close Button -->
                 <Button DockPanel.Dock="Right" Width="44" Height="38"
                         Background="Transparent" BorderThickness="0"
-                        Cursor="Hand" ToolTip="{loc:T main.closeTip}"
+                        Cursor="Hand" Focusable="False" ToolTip="{loc:T main.closeTip}"
                         Click="OnCloseClicked">
                     <Button.Style>
                         <Style TargetType="Button">

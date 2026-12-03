@@ -95,6 +95,7 @@
 
         <!-- Pages ScrollViewer -->
         <ScrollViewer Grid.Row="2" x:Name="PagesScrollViewer"
+                      Focusable="False"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Auto"
                       ScrollChanged="OnScrollChanged"

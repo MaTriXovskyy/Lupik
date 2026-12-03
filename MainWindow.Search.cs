@@ -10,8 +10,8 @@ using Lupik.Localization;
 namespace Lupik;
 
 /// <summary>
-/// Search in the preview (Ctrl+F): code and text, CSV / Excel tables, Word documents and PDFs.
-/// The preview never has the keyboard focus, so while the bar is open the keyboard hook sends it every key as text.
+/// Search in the preview (Ctrl+F): code and text, CSV / Excel tables, Word documents, Markdown and PDFs.
+/// While the bar is open, the preview handles editing keys and text input here without closing on Space/preview key.
 /// </summary>
 public partial class MainWindow
 {
@@ -40,8 +40,15 @@ public partial class MainWindow
     private void OpenSearch()
     {
         if (CurrentSearchable() == null) return;
+        CloseOpenWithMenu();
+        CloseHelp();
         SearchBar.Visibility = Visibility.Visible;
         SearchActive = true;
+        if (!SuppressActivationForTests)
+        {
+            if (!IsActive) TakeFocus();
+            Focus();
+        }
         _caretBlink ??= CreateCaretBlink();
         _caretBlink.Begin(this, true);
         RenderQuery();

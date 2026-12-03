@@ -29,7 +29,6 @@ internal static class FileDialogService
     private const uint GA_ROOT = 2;
     private delegate bool EnumWindowProc(IntPtr window, IntPtr parameter);
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, EnumWindowProc callback, IntPtr parameter);
-    [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr window);
     [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint flags);
 
     internal static void Start()
@@ -97,17 +96,7 @@ internal static class FileDialogService
     internal static bool CanPreview(IntPtr window)
     {
         IntPtr view = ShellView(window);
-        if (view == IntPtr.Zero) return false;
-        uint thread = NativeMethods.GetWindowThreadProcessId(window, out _);
-        var info = new NativeMethods.GUITHREADINFO { cbSize = Marshal.SizeOf<NativeMethods.GUITHREADINFO>() };
-        if (!NativeMethods.GetGUIThreadInfo(thread, ref info) || info.hwndFocus == IntPtr.Zero) return false;
-        for (IntPtr focus = info.hwndFocus; focus != IntPtr.Zero && focus != window; focus = GetParent(focus))
-        {
-            string name = ClassName(focus);
-            if (name.Contains("Edit", StringComparison.OrdinalIgnoreCase) || name.Contains("Search", StringComparison.OrdinalIgnoreCase)) return false;
-            if (focus == view) return true;
-        }
-        return false;
+        return view != IntPtr.Zero && NativeMethods.CanPreviewFocusedShell(window, window);
     }
 
     internal static void Request(IntPtr window, Action<DialogSelection> ready)
