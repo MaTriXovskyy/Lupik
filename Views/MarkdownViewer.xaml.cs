@@ -182,24 +182,91 @@ public partial class MarkdownViewer : UserControl, ISearchable
         }
     }
 
-    /// <summary>A code block, coloured like the code view (same palette, same languages).</summary>
+    /// <summary>A code block, coloured like the code view (same palette, same languages), with a quick copy button.</summary>
     private WpfBlock CodeBox(LeafBlock block, string? language)
     {
         string code = string.Join("\n", block.Lines.Lines.Take(block.Lines.Count).Select(l => l.ToString())).TrimEnd('\n');
+        var box = new Section
+        {
+            Margin = new Thickness(0, 0, 0, 14),
+            BorderThickness = new Thickness(1),
+        };
+        box.SetResourceReference(Section.BackgroundProperty, "c161412");
+        box.SetResourceReference(Section.BorderBrushProperty, "c2A2622");
+
+        var header = new DockPanel { LastChildFill = false };
+        string langLabel = string.IsNullOrWhiteSpace(language)
+            ? ""
+            : language.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+        if (langLabel.Length > 0)
+        {
+            var langText = new TextBlock
+            {
+                Text = langLabel,
+                FontFamily = new FontFamily("Cascadia Mono, Cascadia Code, Consolas"),
+                FontSize = 11.5,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            langText.SetResourceReference(TextBlock.ForegroundProperty, "c8A8074");
+            DockPanel.SetDock(langText, Dock.Left);
+            header.Children.Add(langText);
+        }
+
+        var copyIcon = new LucideIcon { Kind = "copy", Size = 13 };
+        var copyButton = new Button
+        {
+            Width = 26,
+            Height = 24,
+            Content = copyIcon,
+            ToolTip = Loc.T("common.copy"),
+        };
+        copyButton.SetResourceReference(FrameworkElement.StyleProperty, "IconButton");
+        int copyToken = 0;
+        copyButton.Click += async (_, _) =>
+        {
+            int current = ++copyToken;
+            try
+            {
+                Clipboard.SetText(code);
+                copyIcon.Kind = "check";
+                copyButton.ToolTip = Loc.T("common.copied");
+                copyButton.Foreground = new SolidColorBrush(Core.Palette.Color(0xA6E3A1));
+                await Task.Delay(1800);
+                if (current != copyToken) return;
+                copyIcon.Kind = "copy";
+                copyButton.ToolTip = Loc.T("common.copy");
+                copyButton.ClearValue(Control.ForegroundProperty);
+            }
+            catch
+            {
+                // Clipboard access issue
+            }
+        };
+        DockPanel.SetDock(copyButton, Dock.Right);
+        header.Children.Add(copyButton);
+
+        var headerBar = new Border
+        {
+            Child = header,
+            Padding = new Thickness(14, 4, 8, 4),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+        };
+        headerBar.SetResourceReference(Border.BorderBrushProperty, "c2A2622");
+        box.Blocks.Add(new BlockUIContainer(headerBar));
+
         var p = new Paragraph
         {
             FontFamily = new FontFamily("Cascadia Mono, Cascadia Code, Consolas"), FontSize = 12.5, LineHeight = 19,
-            Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 14), BorderThickness = new Thickness(1),
+            Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0),
         };
-        p.SetResourceReference(Paragraph.BackgroundProperty, "c161412");
-        p.SetResourceReference(Paragraph.BorderBrushProperty, "c2A2622");
         Themed(p, "cE9E2D6");
 
         var definition = HighlightingFor(language);
         if (definition == null)
         {
             p.Inlines.Add(new Run(code));
-            return p;
+            box.Blocks.Add(p);
+            return box;
         }
         CodeTheme.Apply(definition);
         var document = new ICSharpCode.AvalonEdit.Document.TextDocument(code);
@@ -223,7 +290,8 @@ public partial class MarkdownViewer : UserControl, ISearchable
             if (pos < line.EndOffset) p.Inlines.Add(new Run(document.GetText(pos, line.EndOffset - pos)));
             if (n < document.LineCount) p.Inlines.Add(new LineBreak());
         }
-        return p;
+        box.Blocks.Add(p);
+        return box;
     }
 
     private static readonly Dictionary<string, string> LanguageExtensions = new(StringComparer.OrdinalIgnoreCase)

@@ -358,6 +358,7 @@
   "news.keyboard": "Poprawki obsługi klawiatury.",
   "news.loading": "Pasek postępu ładowania obrazów w kolorze motywu.",
   "news.markdown": "Podgląd plików Markdown.",
+  "news.markdownCopy": "Przycisk szybkiego kopiowania na blokach kodu i tekstu w podglądzie Markdown.",
   "news.mediaEdit": "Przycinanie audio i wideo oraz wycinanie fragmentów ze środka (E).",
   "news.ocr": "Odczyt i kopiowanie tekstu ze zdjęć.",
   "news.office": "Wbudowany podgląd dokumentów Word i arkuszy Excel.",

@@ -347,6 +347,7 @@
   "news.keyboard": "Keyboard handling fixes.",
   "news.loading": "Image loading progress bar in the accent colour.",
   "news.markdown": "Markdown file previews.",
+  "news.markdownCopy": "Quick copy button on code and text blocks in Markdown previews.",
   "news.mediaEdit": "Trim audio and video, and cut parts out of the middle (E).",
   "news.ocr": "Read and copy text from pictures.",
   "news.office": "Built-in Word document and Excel workbook previews.",

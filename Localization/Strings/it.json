@@ -347,6 +347,7 @@
   "news.keyboard": "Correzioni nella gestione della tastiera.",
   "news.loading": "Barra di caricamento immagini nel colore del tema.",
   "news.markdown": "Anteprima dei file Markdown.",
+  "news.markdownCopy": "Pulsante di copia rapida sui blocchi di codice e testo nell'anteprima Markdown.",
   "news.mediaEdit": "Accorciare audio e video e tagliare parti nel mezzo (E).",
   "news.ocr": "Riconoscimento e copia del testo dalle immagini.",
   "news.office": "Anteprima integrata di documenti Word e cartelle Excel.",

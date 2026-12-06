@@ -156,6 +156,20 @@ static class EditAndWindowChecks
         Call(ordinary, "CloseSearch");
 
         await ordinary.ShowFile(System.IO.Path.Combine(samples, "sample.md"));
+        var mdViewer = (MarkdownViewer)Get(ordinary, "MarkdownViewerControl");
+        var mdPage = (RichTextBox)Get(mdViewer, "Page");
+        var codeSections = mdPage.Document.Blocks.OfType<System.Windows.Documents.Section>().ToList();
+        var copyBtn = codeSections.SelectMany(s => s.Blocks.OfType<System.Windows.Documents.BlockUIContainer>())
+            .Select(c => (c.Child as Border)?.Child as DockPanel)
+            .Where(d => d != null)
+            .SelectMany(d => d!.Children.OfType<Button>())
+            .FirstOrDefault();
+        Assert(copyBtn != null && !copyBtn.Focusable, "Markdown code block is missing a non-focusable copy button");
+        Clipboard.Clear();
+        copyBtn!.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        Assert(Clipboard.GetText().Contains("Console.WriteLine"), "Markdown code block copy button did not copy code");
+        Assert(await mdViewer.SearchAsync("hello", CancellationToken.None) >= 1, "Markdown search missed text inside code block");
+        mdViewer.ClearSearch();
         Call(ordinary, "OpenSearch");
         var mdSpace = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
             PresentationSource.FromVisual(ordinary), 0, System.Windows.Input.Key.Space)

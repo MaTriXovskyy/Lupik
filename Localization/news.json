@@ -1,6 +1,16 @@
 {
   "settings.navNews": ["Co nowego?", "What's new?", "Was ist neu?", "¿Qué hay de nuevo?", "Quoi de neuf ?", "Novità", "Что нового?", "Що нового?"],
   "news.current": ["Ta wersja", "This version", "Diese Version", "Esta versión", "Cette version", "Questa versione", "Эта версия", "Ця версія"],
+  "news.markdownCopy": [
+    "Przycisk szybkiego kopiowania na blokach kodu i tekstu w podglądzie Markdown.",
+    "Quick copy button on code and text blocks in Markdown previews.",
+    "Schaltfläche zum schnellen Kopieren bei Code- und Textblöcken in der Markdown-Vorschau.",
+    "Botón de copia rápida en los bloques de código y texto de la vista previa de Markdown.",
+    "Bouton de copie rapide sur les blocs de code et de texte dans l'aperçu Markdown.",
+    "Pulsante di copia rapida sui blocchi di codice e testo nell'anteprima Markdown.",
+    "Кнопка быстрого копирования на блоках кода и текста в просмотре Markdown.",
+    "Кнопка швидкого копіювання на блоках коду й тексту в перегляді Markdown."
+  ],
   "news.searchSpace": [
     "Wpisywanie spacji w wyszukiwarce podglądu (Ctrl + F) bez przypadkowego zamykania okna oraz w polu wyszukiwania Eksploratora Windows.",
     "Type spaces in the preview search bar (Ctrl + F) without closing the preview, and in Windows Explorer's search bar.",
