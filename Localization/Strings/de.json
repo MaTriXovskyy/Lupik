@@ -330,6 +330,7 @@
   "news.cropKey": "Zuschneiden mit C und griffigeren Anfassern; Vergleichen mit V.",
   "news.current": "Diese Version",
   "news.dialogs": "Dateivorschau in den Systemdialogen Öffnen und Speichern.",
+  "news.documentScroll": "Mausrad-Scrollen in der Markdown- und DOCX-Vorschau behoben (funktioniert sofort über Text und Codeblöcken).",
   "news.edit": "Text, CSV-Tabellen, Bilder und PDFs bearbeiten.",
   "news.extract": "Archive hier oder in einen eigenen Ordner entpacken.",
   "news.fasterPreviews": "Schnellere Bild- und PDF-Vorschau.",

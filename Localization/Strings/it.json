@@ -330,6 +330,7 @@
   "news.cropKey": "Ritaglia con C, con maniglie più comode; confronta con V.",
   "news.current": "Questa versione",
   "news.dialogs": "Anteprima nelle finestre di sistema Apri e Salva.",
+  "news.documentScroll": "Corretto lo scorrimento con la rotellina nelle anteprime Markdown e DOCX (funziona subito sopra testo e blocchi di codice).",
   "news.edit": "Modifica di testo, tabelle CSV, immagini e PDF.",
   "news.extract": "Estrazione degli archivi qui o in una cartella separata.",
   "news.fasterPreviews": "Anteprima più rapida di immagini e PDF.",

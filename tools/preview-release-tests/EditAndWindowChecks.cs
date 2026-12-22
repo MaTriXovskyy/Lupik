@@ -170,6 +170,57 @@ static class EditAndWindowChecks
         Assert(Clipboard.GetText().Contains("Console.WriteLine"), "Markdown code block copy button did not copy code");
         Assert(await mdViewer.SearchAsync("hello", CancellationToken.None) >= 1, "Markdown search missed text inside code block");
         mdViewer.ClearSearch();
+        string longMd = System.IO.Path.Combine(scratch, "long.md");
+        System.IO.File.WriteAllText(longMd, string.Join("\n\n", Enumerable.Range(1, 60).Select(i =>
+            i % 10 == 0 ? $"```csharp\nConsole.WriteLine(\"block {i}\");\n```" : $"Paragraph {i}: sample markdown content for scrolling.")));
+        await ordinary.ShowFile(longMd);
+        ordinary.UpdateLayout();
+        var mdScroller = (ScrollViewer)Get(mdViewer, "PageScroller");
+        Assert(mdScroller.ScrollableHeight > 200, "Long Markdown fixture is not scrollable");
+        var mdWheel1 = new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, -120)
+            { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+        var mdWheel2 = new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, -120)
+            { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+        mdPage.RaiseEvent(mdWheel1);
+        ordinary.UpdateLayout();
+        double off1 = mdScroller.VerticalOffset;
+        mdPage.RaiseEvent(mdWheel2);
+        ordinary.UpdateLayout();
+        double off2 = mdScroller.VerticalOffset;
+        Assert(mdWheel1.Handled && mdWheel2.Handled && off1 > 0,
+            $"Markdown mouse wheel over RichTextBox did not scroll PageScroller (off1={off1})");
+        double afterTwoWheels = off2;
+        Assert(afterTwoWheels > off1 && afterTwoWheels >= 90, $"Markdown wheel events did not advance (off1={off1}, off2={off2})");
+        var mdLongCopyBtn = mdPage.Document.Blocks.OfType<System.Windows.Documents.Section>()
+            .SelectMany(s => s.Blocks.OfType<System.Windows.Documents.BlockUIContainer>())
+            .Select(c => (c.Child as Border)?.Child as DockPanel)
+            .Where(d => d != null)
+            .SelectMany(d => d!.Children.OfType<Button>())
+            .First();
+        var mdWheelOnCopy = new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, -120)
+            { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+        mdLongCopyBtn.RaiseEvent(mdWheelOnCopy);
+        ordinary.UpdateLayout();
+        Assert(mdWheelOnCopy.Handled && mdScroller.VerticalOffset > afterTwoWheels,
+            "Markdown mouse wheel over code block copy button did not scroll PageScroller");
+        Console.WriteLine("PASS Markdown mouse wheel over RichTextBox and code-block controls forwards cleanly to outer ScrollViewer");
+        var docxViewer = (DocxViewer)Get(ordinary, "DocxViewerControl");
+        var docxPage = (RichTextBox)Get(docxViewer, "Page");
+        var docxScroller = (ScrollViewer)Get(docxViewer, "PageScroller");
+        var docxDoc = new System.Windows.Documents.FlowDocument();
+        for (int i = 0; i < 80; i++) docxDoc.Blocks.Add(new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run($"Paragraph {i}: sample Word document content for scrolling.")));
+        docxPage.Document = docxDoc;
+        Call(ordinary, "ShowOnlyViewer", docxViewer);
+        ordinary.UpdateLayout();
+        Assert(docxScroller.ScrollableHeight > 200, "Long DOCX fixture is not scrollable");
+        var docxWheel = new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, -120)
+            { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+        docxPage.RaiseEvent(docxWheel);
+        ordinary.UpdateLayout();
+        Assert(docxWheel.Handled && docxScroller.VerticalOffset > 0,
+            $"DOCX mouse wheel over RichTextBox did not scroll PageScroller (offset={docxScroller.VerticalOffset})");
+        Console.WriteLine("PASS DOCX mouse wheel over RichTextBox forwards cleanly to outer ScrollViewer");
+        await ordinary.ShowFile(System.IO.Path.Combine(samples, "sample.md"));
         Call(ordinary, "OpenSearch");
         var mdSpace = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
             PresentationSource.FromVisual(ordinary), 0, System.Windows.Input.Key.Space)

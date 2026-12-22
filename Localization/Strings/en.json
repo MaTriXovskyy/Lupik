@@ -330,6 +330,7 @@
   "news.cropKey": "Crop with C, with easier handles; compare with V.",
   "news.current": "This version",
   "news.dialogs": "File previews in system Open and Save dialogs.",
+  "news.documentScroll": "Fixed mouse wheel scrolling in Markdown and DOCX previews (scrolling works immediately over text and code blocks).",
   "news.edit": "Edit text, CSV tables, pictures and PDFs.",
   "news.extract": "Extract archives here or into a separate folder.",
   "news.fasterPreviews": "Faster image and PDF previews.",

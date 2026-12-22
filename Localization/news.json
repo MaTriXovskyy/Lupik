@@ -1,6 +1,16 @@
 {
   "settings.navNews": ["Co nowego?", "What's new?", "Was ist neu?", "¿Qué hay de nuevo?", "Quoi de neuf ?", "Novità", "Что нового?", "Що нового?"],
   "news.current": ["Ta wersja", "This version", "Diese Version", "Esta versión", "Cette version", "Questa versione", "Эта версия", "Ця версія"],
+  "news.documentScroll": [
+    "Poprawione przewijanie kółkiem myszy w podglądzie dokumentów Markdown i DOCX (kółko działa od razu nad tekstem i blokami kodu).",
+    "Fixed mouse wheel scrolling in Markdown and DOCX previews (scrolling works immediately over text and code blocks).",
+    "Mausrad-Scrollen in der Markdown- und DOCX-Vorschau behoben (funktioniert sofort über Text und Codeblöcken).",
+    "Corregido el desplazamiento con la rueda del ratón en las vistas previas de Markdown y DOCX (funciona al instante sobre texto y bloques de código).",
+    "Correction du défilement à la molette dans les aperçus Markdown et DOCX (fonctionne immédiatement sur le texte et les blocs de code).",
+    "Corretto lo scorrimento con la rotellina nelle anteprime Markdown e DOCX (funziona subito sopra testo e blocchi di codice).",
+    "Исправлена прокрутка колесом мыши в просмотре документов Markdown и DOCX (работает сразу над текстом и блоками кода).",
+    "Виправлено прокручування коліщатком миші в перегляді документів Markdown і DOCX (працює одразу над текстом і блоками коду)."
+  ],
   "news.screenshotCursor": [
     "Zrzuty ekranu zachowują teraz kursor myszy z momentu zamrożenia ekranu (również w trybie Okno).",
     "Screenshots now keep the mouse cursor from the moment the screen is frozen (including Window mode).",

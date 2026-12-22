@@ -36,7 +36,8 @@
             <RichTextBox x:Name="Page" MaxWidth="860" Margin="28,22,28,36" IsReadOnly="True" IsDocumentEnabled="True" Focusable="False"
                          Background="Transparent" BorderThickness="0" Padding="0" Cursor="Arrow"
                          Foreground="{DynamicResource cE9E2D6}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14.5"
-                         ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         PreviewMouseWheel="OnPagePreviewMouseWheel"/>
         </ScrollViewer>
     </Grid>
 </UserControl>

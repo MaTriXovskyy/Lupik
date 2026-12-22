@@ -330,6 +330,7 @@
   "news.cropKey": "Recadrer avec C, avec des poignées plus pratiques ; comparer avec V.",
   "news.current": "Cette version",
   "news.dialogs": "Aperçu dans les fenêtres système Ouvrir et Enregistrer.",
+  "news.documentScroll": "Correction du défilement à la molette dans les aperçus Markdown et DOCX (fonctionne immédiatement sur le texte et les blocs de code).",
   "news.edit": "Modification du texte, des tableaux CSV, des images et des PDF.",
   "news.extract": "Extraction des archives ici ou dans un dossier séparé.",
   "news.fasterPreviews": "Aperçu plus rapide des images et PDF.",

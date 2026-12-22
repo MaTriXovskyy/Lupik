@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using Lupik.Core.Office;
 using Lupik.Localization;
@@ -267,6 +268,20 @@ public partial class DocxViewer : UserControl, ISearchable
                     break;
             }
         }
+    }
+
+    // RichTextBox contains an internal ScrollViewer (PART_ContentHost) that swallows MouseWheel
+    // even with Disabled scrollbars, preventing the outer PageScroller from scrolling.
+    private void OnPagePreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Handled) return;
+        e.Handled = true;
+        var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+        {
+            RoutedEvent = UIElement.MouseWheelEvent,
+            Source = sender,
+        };
+        PageScroller.RaiseEvent(forwarded);
     }
 
     private static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }

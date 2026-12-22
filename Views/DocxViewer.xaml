@@ -32,7 +32,8 @@
                 <!-- The page margins are the RichTextBox's padding (it overrides the document's own PagePadding) -->
                 <RichTextBox x:Name="Page" Width="816" IsReadOnly="True" IsDocumentEnabled="True" Focusable="False"
                              Background="White" BorderThickness="0" Padding="80,60,80,64" Cursor="Arrow"
-                             ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                             ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             PreviewMouseWheel="OnPagePreviewMouseWheel"/>
             </Grid>
         </ScrollViewer>
     </Grid>

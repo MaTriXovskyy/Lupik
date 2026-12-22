@@ -330,6 +330,7 @@
   "news.cropKey": "Recortar con C, con tiradores más cómodos; comparar con V.",
   "news.current": "Esta versión",
   "news.dialogs": "Vista previa en los diálogos del sistema Abrir y Guardar.",
+  "news.documentScroll": "Corregido el desplazamiento con la rueda del ratón en las vistas previas de Markdown y DOCX (funciona al instante sobre texto y bloques de código).",
   "news.edit": "Edición de texto, tablas CSV, imágenes y PDF.",
   "news.extract": "Extraer archivos aquí o en una carpeta independiente.",
   "news.fasterPreviews": "Vista previa más rápida de imágenes y PDF.",

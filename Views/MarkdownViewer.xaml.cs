@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ICSharpCode.AvalonEdit.Highlighting;
@@ -567,6 +568,20 @@ public partial class MarkdownViewer : UserControl, ISearchable
 
     /// <summary>Scrolls by a number of pixels (↑ / ↓ keys).</summary>
     public void ScrollBy(double delta) => PageScroller.ScrollToVerticalOffset(PageScroller.VerticalOffset + delta);
+
+    // RichTextBox contains an internal ScrollViewer (PART_ContentHost) that swallows MouseWheel
+    // even with Disabled scrollbars, preventing the outer PageScroller from scrolling.
+    private void OnPagePreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Handled) return;
+        e.Handled = true;
+        var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+        {
+            RoutedEvent = UIElement.MouseWheelEvent,
+            Source = sender,
+        };
+        PageScroller.RaiseEvent(forwarded);
+    }
 
     private static Brush Frozen(Color c)
     {

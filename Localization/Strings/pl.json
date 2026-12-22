@@ -341,6 +341,7 @@
   "news.cropKey": "Kadrowanie pod C, z wygodniejszymi uchwytami; porównanie pod V.",
   "news.current": "Ta wersja",
   "news.dialogs": "Podgląd plików w systemowych oknach „Otwórz” i „Zapisz”.",
+  "news.documentScroll": "Poprawione przewijanie kółkiem myszy w podglądzie dokumentów Markdown i DOCX (kółko działa od razu nad tekstem i blokami kodu).",
   "news.edit": "Edycja tekstu, tabel CSV, zdjęć i PDF-ów.",
   "news.extract": "Wypakowywanie archiwów tutaj lub do osobnego folderu.",
   "news.fasterPreviews": "Szybszy podgląd obrazów i PDF-ów.",
