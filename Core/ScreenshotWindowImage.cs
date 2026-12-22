@@ -11,16 +11,16 @@ internal static class ScreenshotWindowImage
 {
     private static Task<BitmapSource?>? _pending;
 
-    internal static async Task<BitmapSource?> ReadAsync(ScreenshotWindow window)
+    internal static async Task<BitmapSource?> ReadAsync(ScreenshotWindow window, ScreenshotPointer? pointer = null)
     {
         // PrintWindow can wait on another application. Never stall capture or accumulate
         // blocked workers when an application is hung; the frozen desktop remains a fallback.
         if (_pending is { IsCompleted: false }) return null;
-        var reading = _pending = Task.Run(() => Read(window));
+        var reading = _pending = Task.Run(() => Read(window, pointer));
         return await Task.WhenAny(reading, Task.Delay(350)) == reading ? await reading : null;
     }
 
-    private static BitmapSource? Read(ScreenshotWindow window)
+    private static BitmapSource? Read(ScreenshotWindow window, ScreenshotPointer? pointer)
     {
         try
         {
@@ -42,6 +42,13 @@ internal static class ScreenshotWindowImage
                 if (c.R + c.G + c.B > 3) { blank = false; break; }
             }
             if (blank) return null;
+            if (pointer != null)
+            {
+                using var graphics = Graphics.FromImage(image);
+                IntPtr dc = graphics.GetHdc();
+                try { pointer.DrawIfOnWindow(dc, window); }
+                finally { graphics.ReleaseHdc(dc); }
+            }
             IntPtr handle = image.GetHbitmap();
             try
             {

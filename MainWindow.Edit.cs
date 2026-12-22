@@ -49,7 +49,7 @@ public partial class MainWindow
         if (MarkdownViewerControl.Visibility == Visibility.Visible) _ = EditMarkdownSourceAsync();
         else EnterEdit();
     }
-    private void OnEditSaveClicked(object sender, RoutedEventArgs e) => _ = SaveEditAsync();
+    private void OnEditSaveClicked(object sender, RoutedEventArgs e) => _ = SaveEditAsync(exitAfter: _editing == ImageViewerControl);
     private void OnEditDoneClicked(object sender, RoutedEventArgs e) => ExitEdit();
 
     private void EnterEdit()
@@ -196,12 +196,14 @@ public partial class MainWindow
         string path = _editingPath;
         bool saved = false;
         bool screenshot = Core.ScreenshotStore.Owns(path);
+        bool isImage = editable == ImageViewerControl;
         try
         {
             if (screenshot) await ApplyToScreenshotAsync(path, editable);
             else await SafeReplace.ReplaceAsync(path, editable.SaveToAsync, editable.ReleaseFile);
             await editable.ReloadAsync(path);
             if (screenshot) await CopyScreenshotAsync(path);
+            else if (isImage) ImageViewerControl.CopyImageToClipboard();
             ShowNotice(screenshot ? Loc.T("capture.applied") : Loc.T("edit.saved", Path.GetFileName(path)), success: true);
             saved = true;
         }
@@ -248,7 +250,7 @@ public partial class MainWindow
             return true;
         }
         if (_editing.HandleEditKey(key, mods)) return true;
-        if (key == Key.S && mods == ModifierKeys.Control) { _ = SaveEditAsync(); return true; }
+        if (key == Key.S && mods == ModifierKeys.Control) { _ = SaveEditAsync(exitAfter: _editing == ImageViewerControl); return true; }
         if (key == Key.Escape && mods == 0) { ExitEdit(); return true; }
         return false;
     }

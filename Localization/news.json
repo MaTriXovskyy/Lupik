@@ -1,6 +1,26 @@
 {
   "settings.navNews": ["Co nowego?", "What's new?", "Was ist neu?", "¿Qué hay de nuevo?", "Quoi de neuf ?", "Novità", "Что нового?", "Що нового?"],
   "news.current": ["Ta wersja", "This version", "Diese Version", "Esta versión", "Cette version", "Questa versione", "Эта версия", "Ця версія"],
+  "news.screenshotCursor": [
+    "Zrzuty ekranu zachowują teraz kursor myszy z momentu zamrożenia ekranu (również w trybie Okno).",
+    "Screenshots now keep the mouse cursor from the moment the screen is frozen (including Window mode).",
+    "Screenshots behalten jetzt den Mauszeiger aus dem Moment des Einfrierens (auch im Fenstermodus).",
+    "Las capturas de pantalla ahora conservan el cursor del ratón del momento en que se congela la pantalla (incluido el modo Ventana).",
+    "Les captures d'écran conservent désormais le curseur de la souris tel qu'il était au moment de figer l'écran (y compris en mode Fenêtre).",
+    "Gli screenshot ora mantengono il cursore del mouse dal momento in cui lo schermo viene bloccato (inclusa la modalità Finestra).",
+    "Снимки экрана теперь сохраняют курсор мыши из момента заморозки экрана (включая режим «Окно»).",
+    "Знімки екрана тепер зберігають курсор миші з моменту заморожування екрана (зокрема в режимі «Вікно»)."
+  ],
+  "news.imageEditTools": [
+    "Ulepszenia edycji obrazu: 10 kolorów, domyślna strzałka, nowa kolejność narzędzi, przesuwanie napisów oraz zamykanie edycji i kopiowanie do schowka po Ctrl+S.",
+    "Image editing improvements: 10 colours, arrow as the default tool, reordered toolbar, draggable text labels, and Ctrl+S closing edit mode and copying to the clipboard.",
+    "Verbesserungen der Bildbearbeitung: 10 Farben, Pfeil als Standardwerkzeug, neue Werkzeugreihenfolge, verschiebbare Texte sowie Strg+S zum Beenden und Kopieren in die Zwischenablage.",
+    "Mejoras en la edición de imágenes: 10 colores, flecha como herramienta predeterminada, nuevo orden de herramientas, textos arrastrables y Ctrl+S que cierra la edición y copia al portapapeles.",
+    "Améliorations de l'édition d'images : 10 couleurs, flèche par défaut, nouvel ordre des outils, textes déplaçables et Ctrl+S qui ferme l'édition et copie dans le presse-papiers.",
+    "Miglioramenti alla modifica immagini: 10 colori, freccia come strumento predefinito, nuovo ordine degli strumenti, testi trascinabili e Ctrl+S che chiude la modifica e copia negli appunti.",
+    "Улучшения редактирования изображений: 10 цветов, стрелка по умолчанию, новый порядок инструментов, перетаскивание надписей и Ctrl+S для выхода и копирования в буфер обмена.",
+    "Покращення редагування зображень: 10 кольорів, стрілка за замовчуванням, новий порядок інструментів, перетягування написів і Ctrl+S для виходу та копіювання в буфер обміну."
+  ],
   "news.markdownCopy": [
     "Przycisk szybkiego kopiowania na blokach kodu i tekstu w podglądzie Markdown.",
     "Quick copy button on code and text blocks in Markdown previews.",

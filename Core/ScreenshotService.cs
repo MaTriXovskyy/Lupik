@@ -58,7 +58,8 @@ internal sealed class ScreenshotService(MainWindow preview)
             var monitors = System.Windows.Forms.Screen.AllScreens.Select(s => s.Bounds).ToArray();
             var windows = ScreenshotWindows.Snapshot();
             var desktop = monitors.Aggregate(Rectangle.Union);
-            var bitmap = await Task.Run(() => CaptureDesktop(desktop));
+            using var pointer = ScreenshotPointer.Capture(windows);
+            var bitmap = await Task.Run(() => CaptureDesktop(desktop, pointer));
             if (_disposed) return;
             var mode = ScreenshotModes.Restore(Settings.Current.ScreenCaptureMode);
             var session = _session = new ScreenshotSession(bitmap, desktop, monitors, windows, mode);
@@ -86,7 +87,7 @@ internal sealed class ScreenshotService(MainWindow preview)
             }
             else
             {
-                selection = selected.Window is { } window ? await ScreenshotWindowImage.ReadAsync(window) : null;
+                selection = selected.Window is { } window ? await ScreenshotWindowImage.ReadAsync(window, pointer) : null;
                 selection ??= selected.Outline is { Count: >= 3 } outline
                     ? ScreenshotFreeform.Crop(bitmap,desktop,selected.Area,outline) : Crop(bitmap, desktop, selected.Area);
             }
@@ -114,7 +115,9 @@ internal sealed class ScreenshotService(MainWindow preview)
 
     internal void Dispose() { _disposed = true; _session?.Cancel(); _scroll?.Dispose();_notification?.Dismiss(); }
 
-    internal static BitmapSource CaptureDesktop(Rectangle bounds)
+    internal static BitmapSource CaptureDesktop(Rectangle bounds) => CaptureDesktop(bounds, null);
+
+    internal static BitmapSource CaptureDesktop(Rectangle bounds, ScreenshotPointer? pointer)
     {
         using var image = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppRgb);
         using (var graphics = Graphics.FromImage(image))
@@ -131,6 +134,7 @@ internal sealed class ScreenshotService(MainWindow preview)
                     // Graphics.CopyFromScreen rejects that combined raster-operation value.
                     if (!BitBlt(target, 0, 0, bounds.Width, bounds.Height, screen, bounds.X, bounds.Y, 0x40CC0020))
                         throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+                    pointer?.Draw(target, bounds);
                 }
                 finally { graphics.ReleaseHdc(target); }
             }

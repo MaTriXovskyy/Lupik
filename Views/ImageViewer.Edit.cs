@@ -26,6 +26,7 @@ public partial class ImageViewer : IEditable
 
     /// <summary>A mark on the picture: positions are fractions (0..1) of the picture as shown (after rotation).</summary>
     private sealed record Mark(MarkKind Kind, Point From, Point To, Color Color, string Text = "");
+    private sealed record MoveMark(Mark Before, Mark After);
 
     private static readonly string[] EditableExtensions = { ".jpg", ".jpeg", ".jfif", ".png", ".webp", ".bmp", ".tif", ".tiff" };
 
@@ -53,6 +54,8 @@ public partial class ImageViewer : IEditable
         _history.Clear();
         _resizeTo = null;
         _rotationAtStart = Rotation;
+        ToolArrow.IsChecked = true;
+        ResetDragState();
         CancelCrop();
         ResetZoom();
         AnnotationLayer.Visibility = Visibility.Visible;
@@ -68,6 +71,7 @@ public partial class ImageViewer : IEditable
         _marks.Clear();
         _history.Clear();
         _resizeTo = null;
+        ResetDragState();
         AnnotationLayer.Children.Clear();
         AnnotationLayer.Visibility = Visibility.Collapsed;
         EditFooter.Visibility = Visibility.Collapsed;
@@ -126,21 +130,26 @@ public partial class ImageViewer : IEditable
         var last = _history[^1];
         _history.RemoveAt(_history.Count - 1);
         if (last is Mark mark) _marks.Remove(mark);
+        else if (last is MoveMark move)
+        {
+            int index = _marks.IndexOf(move.After);
+            if (index >= 0) _marks[index] = move.Before;
+        }
         else _resizeTo = _history.OfType<int>().Cast<int?>().LastOrDefault();
         Changed();
     }
 
     private Color CurrentColor =>
-        ColorYellow.IsChecked == true ? Color.FromRgb(0xFF, 0xD0, 0x2E)
-        : ColorWhite.IsChecked == true ? Colors.White
-        : ColorBlack.IsChecked == true ? Color.FromRgb(0x11, 0x11, 0x11)
-        : Color.FromRgb(0xE5, 0x30, 0x2A);
+        EditColors.Children.OfType<RadioButton>()
+            .FirstOrDefault(b => b.IsChecked == true)?.Background is SolidColorBrush brush
+            ? brush.Color
+            : Color.FromRgb(0xE5, 0x30, 0x2A);
 
     private MarkKind CurrentTool =>
-        ToolArrow.IsChecked == true ? MarkKind.Arrow
+        ToolBlur.IsChecked == true ? MarkKind.Blur
         : ToolFrame.IsChecked == true ? MarkKind.Frame
         : ToolText.IsChecked == true ? MarkKind.Text
-        : MarkKind.Blur;
+        : MarkKind.Arrow;
 
     // ---------- Resize ----------
 
@@ -179,6 +188,84 @@ public partial class ImageViewer : IEditable
 
     private Point? _dragStart;
     private FrameworkElement? _dragPreview;
+    private Mark? _movingText;
+    private FrameworkElement? _movingElement;
+    private Point _moveStartPointer;
+    private Vector _moveOffset;
+    private bool _movedEnough;
+    private Rectangle? _textHoverBox;
+
+    private void OnToolChanged(object sender, RoutedEventArgs e)
+    {
+        if (!_editing || _movingText != null || _dragStart != null) return;
+        ClearTextHover();
+        AnnotationLayer.Cursor = Cursors.Cross;
+    }
+
+    private void ResetDragState()
+    {
+        _dragStart = null;
+        _dragPreview = null;
+        _movingText = null;
+        _movingElement = null;
+        _movedEnough = false;
+        ClearTextHover();
+        if (AnnotationLayer != null) AnnotationLayer.Cursor = Cursors.Cross;
+    }
+
+    private void ClearTextHover()
+    {
+        if (_textHoverBox != null)
+        {
+            AnnotationLayer.Children.Remove(_textHoverBox);
+            _textHoverBox = null;
+        }
+    }
+
+    private void ShowTextHover(FrameworkElement target)
+    {
+        double x = Canvas.GetLeft(target) - 4, y = Canvas.GetTop(target) - 2;
+        double w = target.ActualWidth + 8, h = target.ActualHeight + 4;
+        if (_textHoverBox == null)
+        {
+            _textHoverBox = new Rectangle
+            {
+                Stroke = (Brush)FindResource("Gold"),
+                StrokeThickness = 1.25,
+                StrokeDashArray = new DoubleCollection { 4, 3 },
+                RadiusX = 3,
+                RadiusY = 3,
+                IsHitTestVisible = false,
+            };
+            AnnotationLayer.Children.Add(_textHoverBox);
+        }
+        _textHoverBox.Width = Math.Max(0, w);
+        _textHoverBox.Height = Math.Max(0, h);
+        Canvas.SetLeft(_textHoverBox, x);
+        Canvas.SetTop(_textHoverBox, y);
+    }
+
+    private (Mark Mark, FrameworkElement Element)? HitText(Point p)
+    {
+        for (int i = AnnotationLayer.Children.Count - 1; i >= 0; i--)
+        {
+            if (AnnotationLayer.Children[i] is FrameworkElement el && el.Tag is Mark { Kind: MarkKind.Text } mark)
+            {
+                double x = Canvas.GetLeft(el), y = Canvas.GetTop(el);
+                if (new Rect(x - 4, y - 2, el.ActualWidth + 8, el.ActualHeight + 4).Contains(p))
+                    return (mark, el);
+            }
+        }
+        return null;
+    }
+
+    private Point ClampTextPosition(Point pos, FrameworkElement element)
+    {
+        var area = ImageArea();
+        double maxX = Math.Max(area.Left, area.Right - element.ActualWidth);
+        double maxY = Math.Max(area.Top, area.Bottom - element.ActualHeight);
+        return new Point(Math.Clamp(pos.X, area.Left, maxX), Math.Clamp(pos.Y, area.Top, maxY));
+    }
 
     private Rect ImageArea() => PreviewImage.TransformToVisual(AnnotationLayer).TransformBounds(new Rect(PreviewImage.RenderSize));
 
@@ -202,6 +289,19 @@ public partial class ImageViewer : IEditable
 
         if (CurrentTool == MarkKind.Text)
         {
+            if (HitText(p) is var (mark, element))
+            {
+                _movingText = mark;
+                _movingElement = element;
+                _moveStartPointer = p;
+                _moveOffset = p - new Point(Canvas.GetLeft(element), Canvas.GetTop(element));
+                _movedEnough = false;
+                AnnotationLayer.Cursor = Cursors.SizeAll;
+                ShowTextHover(element);
+                AnnotationLayer.CaptureMouse();
+                e.Handled = true;
+                return;
+            }
             var color = CurrentColor;
             string? text = InputDialog.Ask(Window.GetWindow(this)!, Loc.T("imageEdit.textTitle"), null, "", Loc.T("imageEdit.textOk"), "type",
                 t => t.Trim().Length == 0 ? "" : null);
@@ -216,8 +316,31 @@ public partial class ImageViewer : IEditable
 
     private void OnAnnotateMouseMove(object sender, MouseEventArgs e)
     {
-        if (_dragStart is not Point start) return;
-        var mark = new Mark(CurrentTool, ToFraction(start), ToFraction(e.GetPosition(AnnotationLayer)), CurrentColor);
+        var p = e.GetPosition(AnnotationLayer);
+        if (_movingText != null && _movingElement != null)
+        {
+            if ((p - _moveStartPointer).Length >= 2) _movedEnough = true;
+            var pos = ClampTextPosition(p - _moveOffset, _movingElement);
+            Canvas.SetLeft(_movingElement, pos.X);
+            Canvas.SetTop(_movingElement, pos.Y);
+            ShowTextHover(_movingElement);
+            return;
+        }
+        if (_dragStart is not Point start)
+        {
+            if (_editing && CurrentTool == MarkKind.Text && HitText(p) is { } hit)
+            {
+                AnnotationLayer.Cursor = Cursors.SizeAll;
+                ShowTextHover(hit.Element);
+            }
+            else
+            {
+                ClearTextHover();
+                AnnotationLayer.Cursor = Cursors.Cross;
+            }
+            return;
+        }
+        var mark = new Mark(CurrentTool, ToFraction(start), ToFraction(p), CurrentColor);
         if (_dragPreview != null) AnnotationLayer.Children.Remove(_dragPreview);
         _dragPreview = Visual(mark);
         if (_dragPreview != null) AnnotationLayer.Children.Add(_dragPreview);
@@ -225,6 +348,31 @@ public partial class ImageViewer : IEditable
 
     private void OnAnnotateMouseUp(object sender, MouseButtonEventArgs e)
     {
+        if (_movingText is Mark original && _movingElement != null)
+        {
+            var element = _movingElement;
+            bool moved = _movedEnough;
+            var p = e.GetPosition(AnnotationLayer);
+            _movingText = null;
+            _movingElement = null;
+            _movedEnough = false;
+            AnnotationLayer.ReleaseMouseCapture();
+            if (moved)
+            {
+                var pos = ClampTextPosition(p - _moveOffset, element);
+                var fraction = ToFraction(pos);
+                var updated = original with { From = fraction, To = fraction };
+                int index = _marks.IndexOf(original);
+                if (index >= 0)
+                {
+                    _marks[index] = updated;
+                    _history.Add(new MoveMark(original, updated));
+                    Changed();
+                }
+            }
+            e.Handled = true;
+            return;
+        }
         if (_dragStart is not Point start) return;
         _dragStart = null;
         AnnotationLayer.ReleaseMouseCapture();
@@ -233,6 +381,13 @@ public partial class ImageViewer : IEditable
         var end = e.GetPosition(AnnotationLayer);
         if (Math.Abs(end.X - start.X) < 6 && Math.Abs(end.Y - start.Y) < 6) return; // a click, not a drag
         Add(new Mark(CurrentTool, ToFraction(start), ToFraction(end), CurrentColor));
+    }
+
+    private void OnAnnotateMouseLeave(object sender, MouseEventArgs e)
+    {
+        if (_movingText != null || _dragStart != null) return;
+        ClearTextHover();
+        AnnotationLayer.Cursor = Cursors.Cross;
     }
 
     private void Add(Mark mark)
@@ -246,6 +401,7 @@ public partial class ImageViewer : IEditable
 
     private void Redraw()
     {
+        _textHoverBox = null;
         AnnotationLayer.Children.Clear();
         if (!_editing) return;
         foreach (var mark in _marks)
@@ -301,6 +457,8 @@ public partial class ImageViewer : IEditable
                     FontSize = TextSize(area.Width),
                     FontWeight = FontWeights.Bold,
                     FontFamily = new FontFamily("Segoe UI"),
+                    Tag = mark,
+                    IsHitTestVisible = false,
                     Effect = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 0, Opacity = 1, Color = mark.Color.R + mark.Color.G + mark.Color.B > 380 ? Colors.Black : Colors.White },
                 };
                 Canvas.SetLeft(text, a.X);

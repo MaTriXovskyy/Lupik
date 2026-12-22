@@ -44,7 +44,7 @@
              draws instead of panning -->
         <Canvas x:Name="AnnotationLayer" Grid.Row="0" Background="Transparent" Visibility="Collapsed" ClipToBounds="True" Cursor="Cross"
                 MouseLeftButtonDown="OnAnnotateMouseDown" MouseMove="OnAnnotateMouseMove" MouseLeftButtonUp="OnAnnotateMouseUp"
-                SizeChanged="OnAnnotationLayerSizeChanged"/>
+                MouseLeave="OnAnnotateMouseLeave" SizeChanged="OnAnnotationLayerSizeChanged"/>
 
         <!-- Pipette: holding Ctrl over the picture shows the pixels under the cursor and their colour; Ctrl+click copies it -->
         <Popup x:Name="PipettePopup" Placement="Relative" PlacementTarget="{Binding ElementName=ViewportBorder}" AllowsTransparency="True"
@@ -215,7 +215,7 @@
                     <Setter Property="Cursor" Value="Hand"/>
                     <Setter Property="Focusable" Value="False"/>
                     <Setter Property="GroupName" Value="Colors"/>
-                    <Setter Property="Margin" Value="0,0,5,0"/>
+                    <Setter Property="Margin" Value="0,0,3,0"/>
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="RadioButton">
@@ -223,6 +223,9 @@
                                     <Ellipse Fill="{TemplateBinding Background}" Stroke="#40FFFFFF" StrokeThickness="1"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource c4A433B}"/>
+                                    </Trigger>
                                     <Trigger Property="IsChecked" Value="True">
                                         <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Gold}"/>
                                     </Trigger>
@@ -234,24 +237,32 @@
             </Border.Resources>
             <DockPanel VerticalAlignment="Center">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <RadioButton x:Name="ToolBlur" Style="{StaticResource Tool}" IsChecked="True" ToolTip="{loc:T imageEdit.blurTip}">
-                        <StackPanel Orientation="Horizontal"><views:LucideIcon Kind="eye-off" Size="14" Margin="0,0,6,0"/><TextBlock Text="{loc:T imageEdit.blur}"/></StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="ToolArrow" Style="{StaticResource Tool}" ToolTip="{loc:T imageEdit.arrowTip}">
+                    <RadioButton x:Name="ToolArrow" Style="{StaticResource Tool}" IsChecked="True" Checked="OnToolChanged" ToolTip="{loc:T imageEdit.arrowTip}">
                         <StackPanel Orientation="Horizontal"><views:LucideIcon Kind="move-up-right" Size="14" Margin="0,0,6,0"/><TextBlock Text="{loc:T imageEdit.arrow}"/></StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="ToolFrame" Style="{StaticResource Tool}" ToolTip="{loc:T imageEdit.frameTip}">
+                    <RadioButton x:Name="ToolFrame" Style="{StaticResource Tool}" Checked="OnToolChanged" ToolTip="{loc:T imageEdit.frameTip}">
                         <StackPanel Orientation="Horizontal"><views:LucideIcon Kind="square" Size="14" Margin="0,0,6,0"/><TextBlock Text="{loc:T imageEdit.frame}"/></StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="ToolText" Style="{StaticResource Tool}" ToolTip="{loc:T imageEdit.textTip}">
+                    <RadioButton x:Name="ToolText" Style="{StaticResource Tool}" Checked="OnToolChanged" ToolTip="{loc:T imageEdit.textTip}">
                         <StackPanel Orientation="Horizontal"><views:LucideIcon Kind="type" Size="14" Margin="0,0,6,0"/><TextBlock Text="{loc:T imageEdit.text}"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="ToolBlur" Style="{StaticResource Tool}" Checked="OnToolChanged" ToolTip="{loc:T imageEdit.blurTip}">
+                        <StackPanel Orientation="Horizontal"><views:LucideIcon Kind="eye-off" Size="14" Margin="0,0,6,0"/><TextBlock Text="{loc:T imageEdit.blur}"/></StackPanel>
                     </RadioButton>
 
                     <Rectangle Width="1" Height="18" Fill="{DynamicResource c3B3631}" Margin="8,0,10,0"/>
-                    <RadioButton x:Name="ColorRed" Style="{StaticResource Swatch}" Background="#E5302A" IsChecked="True"/>
-                    <RadioButton x:Name="ColorYellow" Style="{StaticResource Swatch}" Background="#FFD02E"/>
-                    <RadioButton x:Name="ColorWhite" Style="{StaticResource Swatch}" Background="#FFFFFF"/>
-                    <RadioButton x:Name="ColorBlack" Style="{StaticResource Swatch}" Background="#111111"/>
+                    <StackPanel x:Name="EditColors" Orientation="Horizontal" VerticalAlignment="Center">
+                        <RadioButton x:Name="ColorRed" Style="{StaticResource Swatch}" Background="#E5302A" IsChecked="True"/>
+                        <RadioButton x:Name="ColorOrange" Style="{StaticResource Swatch}" Background="#FF7A1A"/>
+                        <RadioButton x:Name="ColorYellow" Style="{StaticResource Swatch}" Background="#FFD02E"/>
+                        <RadioButton x:Name="ColorGreen" Style="{StaticResource Swatch}" Background="#2ECC71"/>
+                        <RadioButton x:Name="ColorCyan" Style="{StaticResource Swatch}" Background="#22C7B8"/>
+                        <RadioButton x:Name="ColorBlue" Style="{StaticResource Swatch}" Background="#2F80ED"/>
+                        <RadioButton x:Name="ColorPurple" Style="{StaticResource Swatch}" Background="#A855F7"/>
+                        <RadioButton x:Name="ColorPink" Style="{StaticResource Swatch}" Background="#EC4899"/>
+                        <RadioButton x:Name="ColorWhite" Style="{StaticResource Swatch}" Background="#FFFFFF"/>
+                        <RadioButton x:Name="ColorBlack" Style="{StaticResource Swatch}" Background="#111111"/>
+                    </StackPanel>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
