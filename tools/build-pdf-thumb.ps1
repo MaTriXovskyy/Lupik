@@ -26,6 +26,7 @@ $refs = @(
     "$fwDir\System.dll",
     "$fwDir\System.Core.dll",
     "$fwDir\System.Drawing.dll",
+    "$fwDir\System.Xml.dll",
     "$fwDir\System.Runtime.dll",
     "$fwDir\System.Threading.Tasks.dll",
     "$fwDir\System.IO.dll",
@@ -53,8 +54,11 @@ foreach ($r in $refs) {
     $cscArgs += "/r:$r"
 }
 
-$cscArgs += [System.IO.Path]::Combine($srcDir, 'LupikPdfThumb.cs')
-$cscArgs += [System.IO.Path]::Combine($srcDir, 'AssemblyInfo.cs')
+$sources = [System.IO.Directory]::GetFiles($srcDir, '*.cs')
+[System.Array]::Sort($sources, [System.StringComparer]::Ordinal)
+foreach ($src in $sources) {
+    $cscArgs += $src
+}
 
 Write-Host "Building LupikPdfThumb.dll..."
 & $csc @cscArgs
