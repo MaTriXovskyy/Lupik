@@ -86,18 +86,28 @@ public static class PdfThumbnails
     }
 
     /// <summary>
-    /// Called on startup: if the user enabled PDF thumbnails, keep the copied DLL up to date
-    /// and make sure CodeBase points to the current unescaped path (also cleans old locked backups).
+    /// Called on startup: enables PDF thumbnails automatically on first run (when the setting is null),
+    /// refreshes the copied DLL and CodeBase when enabled, and leaves them off if the user disabled them.
     /// </summary>
-    public static void Refresh()
+    public static void EnsureOnStartup()
     {
         try
         {
             CleanupOldBackups();
 
-            using var key = Registry.CurrentUser.OpenSubKey(AssociationKeys[0], false);
-            bool registered = string.Equals(key?.GetValue(null) as string, ClsidString, StringComparison.OrdinalIgnoreCase);
-            if (!registered) return;
+            bool? pref = Settings.Current.PdfThumbnailsEnabled;
+            if (pref == false)
+                return;
+
+            if (pref == null)
+            {
+                if (!File.Exists(BundledDllPath))
+                    return;
+
+                if (Set(true))
+                    Settings.Update(s => s.PdfThumbnailsEnabled = true);
+                return;
+            }
 
             if (File.Exists(BundledDllPath))
                 InstallOrUpdateDll();
@@ -107,7 +117,7 @@ public static class PdfThumbnails
         }
         catch (Exception ex)
         {
-            App.Log($"[PdfThumbnails] Refresh failed: {ex.Message}");
+            App.Log($"[PdfThumbnails] EnsureOnStartup failed: {ex.Message}");
         }
     }
 

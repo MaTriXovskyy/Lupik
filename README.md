@@ -49,7 +49,7 @@ unsaved changes). In edit mode Lupik takes the keyboard focus, which the preview
 Ctrl+F searches in code and text, tables, Word documents, PDFs and diffs (Enter / Shift+Enter: next / previous).
 
 PDF and `.ai` files are rendered by [PDFium](https://pdfium.googlesource.com/pdfium/), the PDF engine inside Chrome.
-Settings → General also includes an optional **PDF thumbnails in Explorer** toggle (powered by Windows' built-in
+Settings → General also includes a **PDF thumbnails in Explorer** toggle (enabled by default; powered by Windows' built-in
 `Windows.Data.Pdf` engine inside an isolated `dllhost.exe` surrogate, no admin rights required), so Explorer shows
 first-page previews instead of generic PDF icons regardless of your default PDF viewer.
 Win+Shift+S opens Lupik's own screenshot overlay: choose a rectangle, a freeform lasso, a window, one monitor or all monitors.

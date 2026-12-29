@@ -1,6 +1,16 @@
 {
   "settings.navNews": ["Co nowego?", "What's new?", "Was ist neu?", "¿Qué hay de nuevo?", "Quoi de neuf ?", "Novità", "Что нового?", "Що нового?"],
   "news.current": ["Ta wersja", "This version", "Diese Version", "Esta versión", "Cette version", "Questa versione", "Эта версия", "Ця версія"],
+  "news.pdfThumbnails": [
+    "Miniaturki PDF w Eksploratorze Windows (wbudowany silnik Windows, bez uprawnień administratora) z przełącznikiem i czyszczeniem pamięci miniaturek w Ustawieniach.",
+    "PDF thumbnails in Windows Explorer (built-in Windows engine, no admin required) with a toggle and cache refresh button in Settings.",
+    "PDF-Vorschaubilder im Windows-Explorer (Windows-Engine, ohne Admin-Rechte) mit Schalter und Cache-Leerung in den Einstellungen.",
+    "Miniaturas PDF en el Explorador de Windows (motor integrado de Windows, sin administrador) con interruptor y limpieza de caché en Ajustes.",
+    "Miniatures PDF dans l'Explorateur Windows (moteur Windows intégré, sans admin) avec interrupteur et vidage du cache dans les paramètres.",
+    "Miniature PDF in Esplora file di Windows (motore Windows integrato, senza admin) con interruttore e svuotamento della cache nelle impostazioni.",
+    "Миниатюры PDF в Проводнике Windows (встроенный движок Windows, без прав администратора) с переключателем и очисткой кэша в настройках.",
+    "Мініатюри PDF у Провіднику Windows (вбудований рушій Windows, без прав адміністратора) з перемикачем та очищенням кешу в налаштуваннях."
+  ],
   "news.documentScroll": [
     "Poprawione przewijanie kółkiem myszy w podglądzie dokumentów Markdown i DOCX (kółko działa od razu nad tekstem i blokami kodu).",
     "Fixed mouse wheel scrolling in Markdown and DOCX previews (scrolling works immediately over text and code blocks).",
