@@ -88,3 +88,6 @@ Releases/
 
 # FFmpeg fetched by tools/get-ffmpeg.ps1 at build time (~130 MB)
 tools/ffmpeg/
+
+# Built companion shell extension (compiled from tools/pdf-thumb/ at build time)
+tools/pdf-thumb/out/
