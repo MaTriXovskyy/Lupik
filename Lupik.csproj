@@ -45,11 +45,20 @@
     <!-- FFmpeg (audio / video edits) ships next to Lupik; tools/get-ffmpeg.ps1 fetches it, it isn't kept in git -->
     <None Include="tools\ffmpeg\ffmpeg.exe" Link="ffmpeg\ffmpeg.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="tools\ffmpeg\LICENSE.txt" Link="licenses\ffmpeg\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- PDF thumbnail provider for Explorer (optional toggle in Settings), built from tools/pdf-thumb -->
+    <None Include="tools\pdf-thumb\out\LupikPdfThumb.dll" Link="shell\LupikPdfThumb.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <Target Name="FetchFfmpeg" BeforeTargets="BeforeBuild" Condition="!Exists('$(MSBuildProjectDirectory)\tools\ffmpeg\ffmpeg.exe')">
     <!-- Windows PowerShell's own module path: dotnet passes PowerShell 7's on, where its cmdlets aren't found -->
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\get-ffmpeg.ps1&quot; -Destination &quot;$(MSBuildProjectDirectory)\tools\ffmpeg&quot;"
+          EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" />
+  </Target>
+
+  <Target Name="BuildPdfThumb" BeforeTargets="BeforeBuild"
+          Inputs="tools\pdf-thumb\LupikPdfThumb.cs;tools\pdf-thumb\AssemblyInfo.cs;tools\build-pdf-thumb.ps1"
+          Outputs="tools\pdf-thumb\out\LupikPdfThumb.dll">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\tools\build-pdf-thumb.ps1&quot; -OutDll &quot;$(MSBuildProjectDirectory)\tools\pdf-thumb\out\LupikPdfThumb.dll&quot;"
           EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" />
   </Target>
 

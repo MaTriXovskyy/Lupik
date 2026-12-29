@@ -10,7 +10,11 @@ public static class Program
     {
         // Velopack's install / update / uninstall hooks run here and exit before any UI
         VelopackApp.Build()
-            .OnBeforeUninstallFastCallback(_ => Autostart.Set(false))
+            .OnBeforeUninstallFastCallback(_ =>
+            {
+                Autostart.Set(false);
+                PdfThumbnails.Set(false);
+            })
             .Run();
 
         var app = new App();

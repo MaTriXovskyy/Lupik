@@ -340,6 +340,22 @@
                             </Border>
                             <Border Style="{StaticResource Row}">
                                 <DockPanel>
+                                    <CheckBox x:Name="PdfThumbnailsSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnPdfThumbnailsClick"/>
+                                    <Button x:Name="RefreshThumbCacheButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12"
+                                            Margin="0,0,14,0" VerticalAlignment="Center" Click="OnRefreshThumbCache" ToolTip="{loc:T settings.pdfThumbnailsRefreshTip}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <views:LucideIcon Kind="refresh-cw" Size="12" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{loc:T settings.pdfThumbnailsRefresh}"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <StackPanel Margin="0,0,16,0">
+                                        <TextBlock Text="{loc:T settings.pdfThumbnails}" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="{loc:T settings.pdfThumbnailsHint}" Style="{StaticResource RowHint}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource Row}">
+                                <DockPanel>
                                     <CheckBox x:Name="FocusLossSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Click="OnFocusLossClick"/>
                                     <StackPanel Margin="0,0,16,0">
                                         <TextBlock Text="{loc:T settings.closeOnFocusLoss}" Style="{StaticResource RowTitle}"/>

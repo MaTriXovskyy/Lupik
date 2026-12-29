@@ -127,6 +127,7 @@ public partial class App : Application
             // 5. Setup System Tray Icon
             _trayService = new TrayService();
             Autostart.Refresh();
+            PdfThumbnails.Refresh();
             _trayService.Initialize();
             Updater.ScheduleChecks();
             Task.Run(Views.ArchiveViewer.CleanTemp); // peeks / drags out of archives from last time

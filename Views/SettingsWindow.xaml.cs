@@ -41,6 +41,10 @@ public partial class SettingsWindow : Window
 
         BuildLanguageList();
         StartupSwitch.IsChecked = Autostart.IsEnabled;
+        bool pdfThumbsEnabled = PdfThumbnails.IsEnabled;
+        PdfThumbnailsSwitch.IsChecked = pdfThumbsEnabled;
+        PdfThumbnailsSwitch.IsEnabled = PdfThumbnails.IsAvailable;
+        RefreshThumbCacheButton.IsEnabled = pdfThumbsEnabled;
         FocusLossSwitch.IsChecked = Settings.Current.CloseOnFocusLoss;
         ScreenshotSwitch.IsChecked = Settings.Current.ScreenCaptureEnabled;
         AutoplaySwitch.IsChecked = Settings.Current.AutoplayMedia;
@@ -168,6 +172,29 @@ public partial class SettingsWindow : Window
             StartupSwitch.IsChecked = Autostart.IsEnabled;
             MessageCard.Show(this, Loc.T("settings.startupError"));
         }
+    }
+
+    private void OnPdfThumbnailsClick(object sender, RoutedEventArgs e)
+    {
+        bool want = PdfThumbnailsSwitch.IsChecked == true;
+        if (!PdfThumbnails.Set(want))
+        {
+            PdfThumbnailsSwitch.IsChecked = PdfThumbnails.IsEnabled;
+            RefreshThumbCacheButton.IsEnabled = PdfThumbnails.IsEnabled;
+            MessageCard.Show(this, Loc.T("settings.pdfThumbnailsError"));
+            return;
+        }
+        RefreshThumbCacheButton.IsEnabled = want;
+    }
+
+    private void OnRefreshThumbCache(object sender, RoutedEventArgs e)
+    {
+        RefreshThumbCacheButton.IsEnabled = false;
+        Task.Run(() =>
+        {
+            PdfThumbnails.ClearCacheAndRestartExplorer();
+            Dispatcher.BeginInvoke(() => RefreshThumbCacheButton.IsEnabled = PdfThumbnails.IsEnabled);
+        });
     }
 
     private void OnFocusLossClick(object sender, RoutedEventArgs e) =>
