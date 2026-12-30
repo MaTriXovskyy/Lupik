@@ -6,28 +6,35 @@ using Microsoft.Win32;
 namespace Lupik.Core;
 
 /// <summary>
-/// Registers Lupik's built-in PDF thumbnail provider (shell\LupikPdfThumb.dll) in HKCU so Windows Explorer
-/// shows thumbnails of the first page of PDF files without needing admin rights or external PDF libraries.
+/// Registers Lupik's built-in Explorer thumbnail provider (shell\LupikPdfThumb.dll) in HKCU for
+/// PDF, AI, EPS, PSD, and SVG files — no admin rights, no external libraries.
+/// Backs up and restores any pre-existing third-party handler (e.g. PowerToys SVG) on disable/uninstall.
 /// </summary>
 public static class PdfThumbnails
 {
     public const string ClsidString = "{B8C5E3F2-9D04-4E7B-A6F1-4E20D3E958B7}";
     private const string ThumbHandlerGuid = "{E357FCCD-A995-4576-B01F-234630154E96}";
     private const string ClassName = "LupikPdfThumb.PdfThumbnailProvider";
-    private const string AssemblyFullName = "LupikPdfThumb, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null";
+    private const string AssemblyFullName = "LupikPdfThumb, Version=1.1.0.0, Culture=neutral, PublicKeyToken=null";
     private const string RuntimeVersion = "v4.0.30319";
-    private const string AssemblyVersionKey = "1.0.0.0";
+    private const string AssemblyVersionKey = "1.1.0.0";
     private const string ApprovedSubKey = @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Approved";
+    private const string BackupSubKey = @"Software\Lupik\PreviousThumbHandlers";
 
     private const int SHCNE_ASSOCCHANGED = 0x08000000;
 
-    private static readonly string[] AssociationKeys =
-    {
-        $@"Software\Classes\.pdf\ShellEx\{ThumbHandlerGuid}",
-        $@"Software\Classes\SystemFileAssociations\.pdf\ShellEx\{ThumbHandlerGuid}",
-    };
+    private static readonly string[] Extensions = { ".pdf", ".ai", ".eps", ".psd", ".svg" };
 
     private static string ClsidSubKey => $@"Software\Classes\CLSID\{ClsidString}";
+
+    private static IEnumerable<(string RegPath, string BackupName)> AssociationEntries()
+    {
+        foreach (string ext in Extensions)
+        {
+            yield return ($@"Software\Classes\{ext}\ShellEx\{ThumbHandlerGuid}", ext);
+            yield return ($@"Software\Classes\SystemFileAssociations\{ext}\ShellEx\{ThumbHandlerGuid}", $"sfa:{ext}");
+        }
+    }
 
     /// <summary>Stable path outside Velopack's versioned app-X.Y.Z folder so updates never break COM CodeBase.</summary>
     public static string InstallDir => Path.Combine(
@@ -45,7 +52,7 @@ public static class PdfThumbnails
         {
             try
             {
-                using var key = Registry.CurrentUser.OpenSubKey(AssociationKeys[0], false);
+                using var key = Registry.CurrentUser.OpenSubKey($@"Software\Classes\.pdf\ShellEx\{ThumbHandlerGuid}", false);
                 return string.Equals(key?.GetValue(null) as string, ClsidString, StringComparison.OrdinalIgnoreCase)
                        && File.Exists(InstalledDllPath);
             }
@@ -56,7 +63,7 @@ public static class PdfThumbnails
         }
     }
 
-    /// <summary>Enables or disables PDF thumbnails in Explorer for the current user (no admin required).</summary>
+    /// <summary>Enables or disables Explorer thumbnails for PDF, AI, EPS, PSD, and SVG for the current user.</summary>
     public static bool Set(bool enabled)
     {
         try
@@ -68,14 +75,14 @@ public static class PdfThumbnails
 
                 WriteRegistration();
                 NotifyShell();
-                App.Log("[PdfThumbnails] Enabled PDF thumbnails in Explorer.");
+                App.Log("[PdfThumbnails] Enabled Explorer thumbnails (PDF, AI, EPS, PSD, SVG).");
                 return true;
             }
 
             RemoveRegistration();
             TryDeleteInstallDir();
             NotifyShell();
-            App.Log("[PdfThumbnails] Disabled PDF thumbnails in Explorer.");
+            App.Log("[PdfThumbnails] Disabled Explorer thumbnails.");
             return true;
         }
         catch (Exception ex)
@@ -86,32 +93,47 @@ public static class PdfThumbnails
     }
 
     /// <summary>
-    /// Called on startup: if the user enabled PDF thumbnails, keep the copied DLL up to date
-    /// and make sure CodeBase points to the current unescaped path (also cleans old locked backups).
+    /// Called on startup: enables Explorer thumbnails automatically on first run (when the setting is null),
+    /// refreshes the copied DLL, CodeBase, and supported extensions when enabled, and leaves them off if disabled.
     /// </summary>
-    public static void Refresh()
+    public static void EnsureOnStartup()
     {
         try
         {
             CleanupOldBackups();
 
-            using var key = Registry.CurrentUser.OpenSubKey(AssociationKeys[0], false);
-            bool registered = string.Equals(key?.GetValue(null) as string, ClsidString, StringComparison.OrdinalIgnoreCase);
-            if (!registered) return;
+            bool? pref = Settings.Current.PdfThumbnailsEnabled;
+            if (pref == false)
+                return;
 
+            if (pref == null)
+            {
+                if (!File.Exists(BundledDllPath))
+                    return;
+
+                if (Set(true))
+                    Settings.Update(s => s.PdfThumbnailsEnabled = true);
+                return;
+            }
+
+            bool updated = false;
             if (File.Exists(BundledDllPath))
-                InstallOrUpdateDll();
+                updated = InstallOrUpdateDll(out _);
 
             if (File.Exists(InstalledDllPath))
+            {
                 WriteRegistration();
+                if (updated)
+                    NotifyShell();
+            }
         }
         catch (Exception ex)
         {
-            App.Log($"[PdfThumbnails] Refresh failed: {ex.Message}");
+            App.Log($"[PdfThumbnails] EnsureOnStartup failed: {ex.Message}");
         }
     }
 
-    /// <summary>Clears Explorer's thumbnail cache and restarts explorer.exe so old PDF icons update right away.</summary>
+    /// <summary>Clears Explorer's thumbnail cache and restarts explorer.exe so old icons update right away.</summary>
     public static void ClearCacheAndRestartExplorer()
     {
         try
@@ -152,14 +174,27 @@ public static class PdfThumbnails
 
     private static bool InstallOrUpdateDll()
     {
+        InstallOrUpdateDll(out bool ok);
+        return ok;
+    }
+
+    private static bool InstallOrUpdateDll(out bool ok)
+    {
+        ok = false;
         bool hasBundled = File.Exists(BundledDllPath);
         bool hasInstalled = File.Exists(InstalledDllPath);
 
         if (!hasBundled)
-            return hasInstalled;
+        {
+            ok = hasInstalled;
+            return false;
+        }
 
         if (hasInstalled && FilesMatch(BundledDllPath, InstalledDllPath))
-            return true;
+        {
+            ok = true;
+            return false;
+        }
 
         Directory.CreateDirectory(InstallDir);
         try
@@ -168,7 +203,6 @@ public static class PdfThumbnails
         }
         catch (IOException)
         {
-            // Likely loaded inside dllhost.exe: move aside and copy the fresh DLL in place.
             string backup = $"{InstalledDllPath}.old.{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
             File.Move(InstalledDllPath, backup);
             File.Copy(BundledDllPath, InstalledDllPath, overwrite: true);
@@ -179,6 +213,7 @@ public static class PdfThumbnails
             File.Move(InstalledDllPath, backup);
             File.Copy(BundledDllPath, InstalledDllPath, overwrite: true);
         }
+        ok = true;
         return true;
     }
 
@@ -211,6 +246,9 @@ public static class PdfThumbnails
             inproc.SetValue("CodeBase", codeBase);
         }
 
+        // Remove older version subkey if upgrading from 1.0.0.0
+        Registry.CurrentUser.DeleteSubKeyTree($@"{ClsidSubKey}\InprocServer32\1.0.0.0", throwOnMissingSubKey: false);
+
         using (var ver = Registry.CurrentUser.CreateSubKey($@"{ClsidSubKey}\InprocServer32\{AssemblyVersionKey}", true))
         {
             ver.SetValue("Class", ClassName);
@@ -221,27 +259,52 @@ public static class PdfThumbnails
 
         using (var approved = Registry.CurrentUser.CreateSubKey(ApprovedSubKey, true))
         {
-            approved.SetValue(ClsidString, "Lupik PDF Thumbnail Provider");
+            approved.SetValue(ClsidString, "Lupik Thumbnail Provider (PDF, AI, EPS, PSD, SVG)");
         }
 
-        foreach (string assoc in AssociationKeys)
+        using var backup = Registry.CurrentUser.CreateSubKey(BackupSubKey, true);
+        foreach (var (regPath, backupName) in AssociationEntries())
         {
-            using var key = Registry.CurrentUser.CreateSubKey(assoc, true);
+            using (var existing = Registry.CurrentUser.OpenSubKey(regPath, false))
+            {
+                string? current = existing?.GetValue(null) as string;
+                if (!string.IsNullOrWhiteSpace(current)
+                    && !string.Equals(current, ClsidString, StringComparison.OrdinalIgnoreCase)
+                    && backup.GetValue(backupName) == null)
+                {
+                    backup.SetValue(backupName, current);
+                }
+            }
+
+            using var key = Registry.CurrentUser.CreateSubKey(regPath, true);
             key.SetValue(null, ClsidString);
         }
     }
 
     private static void RemoveRegistration()
     {
-        foreach (string assoc in AssociationKeys)
+        using var backup = Registry.CurrentUser.OpenSubKey(BackupSubKey, true);
+        foreach (var (regPath, backupName) in AssociationEntries())
         {
-            using var key = Registry.CurrentUser.OpenSubKey(assoc, false);
-            if (string.Equals(key?.GetValue(null) as string, ClsidString, StringComparison.OrdinalIgnoreCase))
+            using var key = Registry.CurrentUser.OpenSubKey(regPath, true);
+            if (key == null) continue;
+            string? current = key.GetValue(null) as string;
+            if (!string.Equals(current, ClsidString, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            string? previous = backup?.GetValue(backupName) as string;
+            if (!string.IsNullOrWhiteSpace(previous))
             {
-                Registry.CurrentUser.DeleteSubKeyTree(assoc, throwOnMissingSubKey: false);
+                key.SetValue(null, previous);
+            }
+            else
+            {
+                key.Dispose();
+                Registry.CurrentUser.DeleteSubKeyTree(regPath, throwOnMissingSubKey: false);
             }
         }
 
+        Registry.CurrentUser.DeleteSubKeyTree(BackupSubKey, throwOnMissingSubKey: false);
         Registry.CurrentUser.DeleteSubKeyTree(ClsidSubKey, throwOnMissingSubKey: false);
 
         using (var approved = Registry.CurrentUser.OpenSubKey(ApprovedSubKey, true))

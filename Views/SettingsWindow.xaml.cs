@@ -184,6 +184,7 @@ public partial class SettingsWindow : Window
             MessageCard.Show(this, Loc.T("settings.pdfThumbnailsError"));
             return;
         }
+        Settings.Update(s => s.PdfThumbnailsEnabled = want);
         RefreshThumbCacheButton.IsEnabled = want;
     }
 

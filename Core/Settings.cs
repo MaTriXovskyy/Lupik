@@ -17,6 +17,9 @@ public class Settings
     /// <summary>Last window/rectangle mode; fullscreen, lasso and scrolling captures are one-shot choices.</summary>
     public string ScreenCaptureMode { get; set; } = "Region";
 
+    /// <summary>PDF thumbnails in Explorer: null = not chosen yet (enabled by default on startup), false = user turned it off.</summary>
+    public bool? PdfThumbnailsEnabled { get; set; }
+
     /// <summary>Close the preview when another app comes to the front.</summary>
     public bool CloseOnFocusLoss { get; set; }
 

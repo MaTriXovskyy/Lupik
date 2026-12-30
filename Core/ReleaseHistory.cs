@@ -6,6 +6,8 @@ internal static class ReleaseHistory
     internal sealed record Entry(string Version, params string[] Items);
     internal static readonly Entry[] Entries =
     {
+        new("1.9.7", "news.vectorThumbnails", "news.pdfThumbnailsDefault"),
+        new("1.9.6", "news.pdfThumbnails"),
         new("1.9.5", "news.documentScroll"),
         new("1.9.4", "news.screenshotCursor", "news.imageEditTools"),
         new("1.9.3", "news.markdownCopy"),
